@@ -45,8 +45,9 @@ fields, and reduces to ADR-0021 at each phase.
 - In a phased model, no element, connection, reference or route sets `status` or
   `target`: the projection computes them per phase. Offerings, memberships and grants keep
   their ADR-0013 and ADR-0019 statuses.
-- A zone lives by its own bounds, or always: a zone whose children have all ended is still
-  drawn, empty, until it gets an `until` of its own. Emptying it silently would hide a
+- An element or zone without a bound takes its parent zone's, as status does in ADR-0008;
+  a top-level zone without bounds lives always. A zone whose children have all ended is
+  still drawn, empty, until it gets an `until` of its own. Emptying it silently would hide a
   perimeter that still exists.
 - A `highlight` with nothing alive at the phase is an error, like an emptied `include`,
   rather than a view drawn with nothing dimmed.

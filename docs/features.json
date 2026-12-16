@@ -156,10 +156,10 @@
       "title": "Phases: one map, several stable states (5b)",
       "spec": "specs/011-phases/spec.md",
       "features": [
-        {"id": "PH-01", "description": "phases, since, until, view phase and layout are in the v1alpha1 contract and checked", "verify": "go test ./internal/model/ -run TestCheck_Phases passes with one subtest per rule", "passes": false, "covers": ["FR-001", "FR-002", "FR-003", "FR-006", "FR-008"]},
-        {"id": "PH-02", "description": "a model projects to any phase, plain or diff, with its layout pruned", "verify": "go test ./internal/model/ -run TestAtPhase passes, property test included", "passes": false, "covers": ["FR-004", "FR-005", "FR-007", "FR-009"]},
-        {"id": "PH-03", "description": "noodle render -phase draws a view at a phase, sharing another view's layout", "verify": "go test ./cmd/noodle/ -run TestRender_Phase passes", "passes": false, "covers": ["FR-004", "FR-006", "FR-008"]},
-        {"id": "PH-04", "description": "examples/phases renders at every phase in make examples; reference, schemas and CLI help document phases", "verify": "make examples exits 0 and renders the example at each phase", "passes": false, "covers": ["FR-010"]}
+        {"id": "PH-01", "description": "phases, since, until, view phase and layout are in the v1alpha1 contract and checked", "verify": "go test ./internal/model/ -run TestCheck_Phases passes with one subtest per rule", "passes": true, "covers": ["FR-001", "FR-002", "FR-003", "FR-006", "FR-008"]},
+        {"id": "PH-02", "description": "a model projects to any phase, plain or diff, with its layout pruned", "verify": "go test ./internal/model/ -run TestAtPhase passes, property test included", "passes": true, "covers": ["FR-004", "FR-005", "FR-007", "FR-009"]},
+        {"id": "PH-03", "description": "noodle render -phase draws a view at a phase, sharing another view's layout", "verify": "go test ./cmd/noodle/ -run TestRender_Phase passes", "passes": true, "covers": ["FR-004", "FR-006", "FR-008"]},
+        {"id": "PH-04", "description": "examples/phases renders at every phase in make examples; reference, schemas and CLI help document phases", "verify": "make examples exits 0 and renders the example at each phase", "passes": true, "covers": ["FR-010"]}
       ]
     }
   ],

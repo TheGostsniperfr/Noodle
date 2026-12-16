@@ -302,20 +302,32 @@ func randomModel(r *rand.Rand) (model, layout string, n int, items []genItem) {
 		}
 	}
 	var b, lay strings.Builder
-	fmt.Fprintf(&b, "%sphases: [%s]\nelements:\n  - {id: zz, kind: region, title: Z}\n", modelHead, strings.Join(phases, ", "))
+	// The zone is bounded half the time; children without bounds then inherit its life,
+	// and children with bounds are drawn inside it.
+	zs, zu := 0, n
+	if r.Intn(2) == 0 {
+		zs = r.Intn(n)
+		zu = zs + 1 + r.Intn(n-zs)
+	}
+	fmt.Fprintf(&b, "%sphases: [%s]\nelements:\n  - {id: zz, kind: region, title: Z", modelHead, strings.Join(phases, ", "))
+	bounds(&b, zs, zu)
+	b.WriteString("}\n")
 	lay.WriteString(layoutHead + "canvas: {width: 4200, height: 600}\nelements:\n  zz: {x: 0, y: 0, w: 4100, h: 500}\n")
 	var els []genItem
 	k := 3 + r.Intn(6)
 	for i := 0; i < k; i++ {
-		s := r.Intn(n)
-		u := s + 1 + r.Intn(n-s)
-		e := genItem{fmt.Sprintf("e%d", i), "element", s, u}
-		els = append(els, e)
+		e := genItem{fmt.Sprintf("e%d", i), "element", zs, zu}
 		fmt.Fprintf(&b, "  - {id: %s, kind: backend, parent: zz, title: E%d", e.id, i)
-		bounds(&b, s, u)
+		if r.Intn(3) > 0 { // own bounds inside the zone's life
+			e.since = zs + r.Intn(zu-zs)
+			e.until = e.since + 1 + r.Intn(zu-e.since)
+			bounds(&b, e.since, e.until)
+		}
+		els = append(els, e)
 		b.WriteString("}\n")
 		fmt.Fprintf(&lay, "  %s: {x: %d, y: 100, w: 160, h: 80}\n", e.id, 40+i*300)
 	}
+	items = append(items, genItem{"zz", "element", zs, zu})
 	items = append(items, els...)
 	var conns, refs, edges strings.Builder
 	for i := 0; i+1 < len(els); i++ {
@@ -380,6 +392,12 @@ func TestAtPhase_Property(t *testing.T) {
 				}
 				for _, rf := range p.Model.References {
 					got[rf.ID] = rf.Status
+					if _, ok := got[rf.From]; !ok {
+						return false
+					}
+					if _, ok := got[rf.To]; !ok {
+						return false
+					}
 				}
 				// Property 2, against the generator's lives: drawn exactly when the item
 				// lives at i (or, in a diff, ended at i); added exactly when it starts at
@@ -406,6 +424,35 @@ func TestAtPhase_Property(t *testing.T) {
 		return true
 	}
 	require.NoError(t, quick.Check(prop, cfg))
+}
+
+func TestLives_BoundedZoneIsInherited(t *testing.T) {
+	t.Parallel()
+	m := modelHead + `phases: [S0, S1, S2]
+elements:
+  - {id: z, kind: region, title: Z, until: S2}
+  - {id: sz, kind: group, parent: z, title: SZ}
+  - {id: a, kind: backend, parent: sz, title: A}
+  - {id: b, kind: backend, parent: z, title: B, since: S1}
+`
+	lay := layoutHead + `canvas: {width: 900, height: 400}
+elements:
+  z: {x: 0, y: 0, w: 860, h: 300}
+  sz: {x: 20, y: 20, w: 400, h: 200}
+  a: {x: 20, y: 40, w: 160, h: 80}
+  b: {x: 500, y: 40, w: 160, h: 80}
+`
+	s := system(t, m, viewHead+"type: topology\n", lay)
+	require.Empty(t, model.Check(s))
+
+	elements, _ := s.Model.Lives()
+
+	assert.Equal(t, model.Life{0, 2}, elements["sz"], "a nested zone takes its parent's life")
+	assert.Equal(t, model.Life{0, 2}, elements["a"], "and so do its children")
+	assert.Equal(t, model.Life{1, 2}, elements["b"], "an own since keeps the parent's until")
+	p, err := s.AtPhase("v", "S2")
+	require.NoError(t, err)
+	assert.Empty(t, p.Model.Elements, "everything in z is gone at S2")
 }
 
 func TestLives_InheritFromZoneAndEnds(t *testing.T) {

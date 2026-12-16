@@ -1,6 +1,6 @@
 # Spec 011 · Phases: one map, several stable states
 
-- Status: **In progress** (convergence)
+- Status: **Done** (visual review by Brian pending, contract follow-up)
 - Mode: **full**
 - Phase: 5b, a slice of phase 5 (proposals and diffs) pulled forward with Brian's agreement (2026-12-16, ADR-0031), asked by the first transformation roadmap drawn with noodle (C11)
 - Issue: to open · Backlog: B-to-assign
@@ -41,8 +41,9 @@ CRM out of every later state at once, and the four renders in the PR show it.
 
 - **FR-001** THE SYSTEM SHALL accept an optional ordered list `phases` of unique ids in
   the model, and optional `since` and `until` phase ids on elements, connections,
-  references and routes; an item lives in every phase from `since` (included, default the
-  first) to `until` (excluded, default none).
+  references and routes; an item lives in every phase from `since` (included) to `until`
+  (excluded). An element without a bound takes its parent zone's (nested zones included),
+  else the first phase and none; an edge without a bound takes the overlap of its ends'.
   *Scenario:* WHEN a model declares `phases: [S0, S1]` and an element `until: S1` THEN
   `noodle render` checks it with no finding.
 - **FR-002** IF `since` or `until` names no declared phase, or `until` is not after
