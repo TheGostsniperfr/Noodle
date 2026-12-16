@@ -59,6 +59,7 @@ func LoadSystem(dir string) (*System, error) {
 		}
 		s.Layouts[l.ID] = l
 	}
+	shareLayouts(s)
 	fragments, err := yamlFiles(filepath.Join(dir, "discovered"))
 	if err != nil {
 		return nil, fmt.Errorf("LoadSystem: %w", err)
@@ -121,3 +122,23 @@ func yamlFiles(dir string) ([]string, error) {
 }
 
 func stem(path string) string { return strings.TrimSuffix(filepath.Base(path), ".yaml") }
+
+// shareLayouts gives a view with layout: <id> a copy of that view's layout, under its own
+// id, so the check and the resolver read it as theirs (ADR-0031). A view that also has its
+// own file keeps it; Check reports the conflict.
+func shareLayouts(s *System) {
+	for _, id := range s.ViewIDs() {
+		v := s.Views[id]
+		if v.Layout == "" || v.Layout == id {
+			continue
+		}
+		if _, own := s.Layouts[id]; own {
+			continue
+		}
+		if src, ok := s.Layouts[v.Layout]; ok && src.SharedFrom == "" {
+			l := *src
+			l.ID, l.SharedFrom = id, v.Layout
+			s.Layouts[id] = &l
+		}
+	}
+}

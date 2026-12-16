@@ -13,8 +13,11 @@ import (
 const APIVersion = "noodle/v1alpha1"
 
 type Model struct {
-	APIVersion  string       `yaml:"apiVersion"`
-	Kind        string       `yaml:"kind"`
+	APIVersion string `yaml:"apiVersion"`
+	Kind       string `yaml:"kind"`
+	// Phases are the ordered stable states of a transformation (ADR-0031); items live
+	// in them from Since to Until.
+	Phases      []string     `yaml:"phases"`
 	Elements    []Element    `yaml:"elements"`
 	Connections []Connection `yaml:"connections"`
 	References  []Reference  `yaml:"references"`
@@ -92,6 +95,10 @@ type Element struct {
 	Status       string   `yaml:"status,omitempty"`
 	Target       string   `yaml:"target,omitempty"`
 	Multiplicity string   `yaml:"multiplicity,omitempty"`
+	// Since and Until bound the phases an element lives in: Since included, Until
+	// excluded (ADR-0031). Absent, they come from the parent zone.
+	Since string `yaml:"since,omitempty"`
+	Until string `yaml:"until,omitempty"`
 	// Matches lists the discovered ids this element stands for (ADR-0015).
 	Matches []string `yaml:"matches,omitempty"`
 }
@@ -121,6 +128,9 @@ type Connection struct {
 	// (ADR-0021).
 	Status string `yaml:"status,omitempty"`
 	Target string `yaml:"target,omitempty"`
+	// Since and Until as on elements; absent, the edge lives while both ends do (ADR-0031).
+	Since string `yaml:"since,omitempty"`
+	Until string `yaml:"until,omitempty"`
 }
 
 type Reference struct {
@@ -130,6 +140,8 @@ type Reference struct {
 	Kind   string `yaml:"kind,omitempty"`
 	Status string `yaml:"status,omitempty"`
 	Target string `yaml:"target,omitempty"`
+	Since  string `yaml:"since,omitempty"`
+	Until  string `yaml:"until,omitempty"`
 }
 
 // Route is a path a broker forwards messages along, from an exchange or topic to a queue
@@ -143,6 +155,8 @@ type Route struct {
 	Match  string `yaml:"match,omitempty"`
 	Status string `yaml:"status,omitempty"`
 	Target string `yaml:"target,omitempty"`
+	Since  string `yaml:"since,omitempty"`
+	Until  string `yaml:"until,omitempty"`
 }
 
 type Annotation struct {
@@ -265,6 +279,10 @@ type View struct {
 	Identities []Section `yaml:"identities"`
 	Resources  []Section `yaml:"resources"`
 	State      string    `yaml:"state"`
+	// Phase draws a topology view at one phase of the model; Layout names the topology
+	// view whose layout this one shares (ADR-0031).
+	Phase  string `yaml:"phase"`
+	Layout string `yaml:"layout"`
 }
 
 // Band is one row of a landscape. Flow draws an arrow between consecutive sections.
@@ -349,6 +367,9 @@ type Layout struct {
 	Edges    map[string]EdgeRoute `yaml:"edges"`
 	Cards    map[string]Box       `yaml:"cards"`
 	Notes    map[string]Box       `yaml:"notes"`
+	// SharedFrom is the view whose layout file this one is, when a view sets layout:
+	// (ADR-0031); empty for a view's own layouts/<id>.yaml.
+	SharedFrom string `yaml:"-"`
 }
 
 type Canvas struct {

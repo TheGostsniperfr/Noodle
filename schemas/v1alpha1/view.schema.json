@@ -143,6 +143,16 @@
       },
       "description": "Matrix views only: column groups of resource ids."
     },
+    "phase": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Topology views: draw the view at this phase of the model; noodle render -phase overrides it (ADR-0031)."
+    },
+    "layout": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Topology views: use the layout file of this other topology view, so several views share one background (ADR-0031)."
+    },
     "state": {
       "enum": [
         "current",
