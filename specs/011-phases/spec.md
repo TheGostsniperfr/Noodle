@@ -1,6 +1,6 @@
 # Spec 011 · Phases: one map, several stable states
 
-- Status: **Planned**
+- Status: **In progress** (convergence)
 - Mode: **full**
 - Phase: 5b, a slice of phase 5 (proposals and diffs) pulled forward with Brian's agreement (2026-12-16, ADR-0031), asked by the first transformation roadmap drawn with noodle (C11)
 - Issue: to open · Backlog: B-to-assign
@@ -46,8 +46,11 @@ CRM out of every later state at once, and the four renders in the PR show it.
   *Scenario:* WHEN a model declares `phases: [S0, S1]` and an element `until: S1` THEN
   `noodle render` checks it with no finding.
 - **FR-002** IF `since` or `until` names no declared phase, or `until` is not after
-  `since`, or they are set on a model without `phases`, or an item sets both a phase
-  bound and `status` THEN THE SYSTEM SHALL report a check finding naming the item.
+  `since`, or they are set on a model without `phases`, or an element, connection,
+  reference or route of a phased model sets `status` or `target` THEN THE SYSTEM SHALL
+  report a check finding naming the item. (Convergence, 2026-12-16: the rule covers every
+  drawn item of a phased model, not only bounded ones, because the projection computes
+  every status; offerings, memberships and grants keep ADR-0019's statuses.)
   *Scenario:* WHEN an element has `since: S9` THEN check reports `model.yaml: <id>: since
   "S9" is not a phase`.
 - **FR-003** THE SYSTEM SHALL make a connection, reference or route without its own
@@ -80,16 +83,16 @@ CRM out of every later state at once, and the four renders in the PR show it.
 - **FR-008** IF the phase asked for (view or flag) is not declared, or is asked of a view
   that is not a topology view, or of a model without phases THEN THE SYSTEM SHALL fail
   with a message listing the declared phases.
-  *Scenario:* WHEN `-phase S9` THEN the command exits 1 with `phase "S9" is not one of
-  S0, S1, S2, S3`.
+  *Scenario:* WHEN `examples/phases` (S0, S1, S2) is rendered `-phase S9` THEN the command
+  exits 1 with `phase "S9" is not one of S0, S1, S2`.
 - **FR-009** WHILE no phase is asked for, THE SYSTEM SHALL draw a phased model as it does
   today, every item present, so the layout of all phases can be designed on one canvas.
   *Scenario:* WHEN `examples/phases` is rendered without `-phase` THEN every box is drawn.
 - **FR-010** THE SYSTEM SHALL ship `examples/phases`, rendered at every phase in
   `make examples`, and document `phases`, `since`, `until`, view `phase` and `layout`,
   and `-phase` in the skill reference, the JSON schemas and the CLI help.
-  *Scenario:* WHEN `make examples` runs THEN it renders the example at each phase and
-  the diff view at each phase after the first.
+  *Scenario:* WHEN `make examples` runs THEN it renders the example without a phase and at
+  S0, S1, S2, and the diff view at S1 and S2, each render failing the target on its own.
 
 ## Properties
 

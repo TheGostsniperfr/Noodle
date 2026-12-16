@@ -24,8 +24,8 @@ Contracts read and written: `model.yaml` (`phases`, `since`, `until`), views (`p
 
 | Package | Change |
 |---|---|
-| `internal/model` | fields; `Lifetime`, `AtPhase`, `LayoutOf`; check rules FR-002, FR-003, FR-006, FR-008 |
-| `internal/resolve` | read the layout through `LayoutOf` |
+| `internal/model` | fields; `Lives`, `AtPhase`, `shareLayouts` at load; check rules FR-002, FR-003, FR-006, FR-008 |
+| `internal/resolve` | unchanged: it reads `Layouts[view]`, filled by `shareLayouts` |
 | `cmd/noodle` | `-phase` flag; project before check of the view, lint and render |
 | `schemas/v1alpha1` | the new fields |
 | `skills/noodle-diagram` | reference: phases, since, until, view phase and layout |

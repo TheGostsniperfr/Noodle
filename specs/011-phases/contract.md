@@ -33,3 +33,12 @@
 | 1 | `make examples` renders `examples/phases` at S0–S3 and the diff at S1–S3 | `make examples` | exit 0, seven renders of the example in the log |
 | 2 | The reference documents every new field and flag | `grep -c 'since\|until\|phases\|layout:\|-phase' skills/noodle-diagram/reference.md` | every term present |
 | 3 | PNGs looked at | `examples/phases/*.png` | one per phase, boxes at the same place across phases |
+
+## Amendments after evaluation (2026-12-16)
+
+- PH-04 #1 reads: `make examples` renders `examples/phases` without a phase, at S0, S1 and
+  S2, and the diff at S1 and S2; a failing render fails the target (checked by renaming a
+  phase in a copy). The example has three phases, so "S0–S3" was a drafting error.
+- PH-04 #3 follow-up, not blocking the code: Brian renders `map` at S0–S2 and `map-diff` at
+  S1–S2 with draw.io and commits the PNGs in `examples/phases/`. Until then the evidence
+  shows the mxgraph renders in `specs/011-phases/evidence/img/`.

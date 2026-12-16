@@ -187,7 +187,7 @@ func (s *System) PhaseError(v *View, p string) error {
 	ph := s.Model.Phases
 	switch {
 	case v.Type != "topology":
-		return fmt.Errorf("phase is for topology views, %s is a %s view (ADR-0031)", v.ID, v.Type)
+		return fmt.Errorf("phase is for topology views, %s is a %s view (ADR-0031); phases: %s", v.ID, v.Type, strings.Join(ph, ", "))
 	case len(ph) == 0:
 		return fmt.Errorf("phase %q asked of a model that declares no phases (ADR-0031)", p)
 	case s.Model.PhaseIndex(p) < 0:
@@ -304,6 +304,9 @@ func (s *System) AtPhase(viewID, p string) (*System, error) {
 		return nil, fmt.Errorf("AtPhase: view %s draws nothing at phase %s: none of its include lives there", viewID, p)
 	}
 	nv.Highlight = filterPatterns(v.Highlight, kept)
+	if len(v.Highlight) > 0 && len(nv.Highlight) == 0 {
+		return nil, fmt.Errorf("AtPhase: view %s highlights nothing at phase %s: none of its highlight lives there (ADR-0022, ADR-0031)", viewID, p)
+	}
 	nv.Background = filterIDs(v.Background, kept)
 	nv.Steps = nil
 	for _, st := range v.Steps {

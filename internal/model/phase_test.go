@@ -66,6 +66,9 @@ func TestCheck_Phases(t *testing.T) {
 		{"view phase without model phases", modelHead + "elements:\n  - {id: a, kind: backend, title: A}\n", view + "phase: S0\n", "v", "declares no phases"},
 		{"layout names a missing view", phasedModel, view + "layout: nope\n", "v", `layout "nope" is not a topology view`},
 		{"layout names the view itself", phasedModel, view + "layout: v\n", "v", "layout names the view itself"},
+		{"view phase on a sequence view", phasedModel, viewHead + "type: sequence\nphase: S1\n", "v", "phase is for topology views, v is a sequence view (ADR-0031); phases: S0, S1, S2"},
+		{"reference outlives its end", phasedModel + "references:\n  - {id: r-bus-app, from: bus, to: app, kind: reads, since: S0}\n", view, "r-bus-app", "lives outside the life of its ends bus and app"},
+		{"route outlives its end", phasedModel + "routes:\n  - {id: rt-bus-legacy, from: bus, to: legacy, kind: binding, until: S2, since: S0}\n", view, "rt-bus-legacy", "lives outside the life of its ends bus and legacy"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -88,6 +91,58 @@ func TestCheck_Phases(t *testing.T) {
 
 		assert.Empty(t, model.Check(s))
 	})
+}
+
+// files writes a system from relative paths to contents.
+func files(t *testing.T, fs map[string]string) *model.System {
+	t.Helper()
+	dir := t.TempDir()
+	for rel, content := range fs {
+		p := filepath.Join(dir, rel)
+		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
+		require.NoError(t, os.WriteFile(p, []byte(content), 0o644))
+	}
+	s, err := model.LoadSystem(dir)
+	require.NoError(t, err)
+	return s
+}
+
+func TestCheck_Phases_SharedLayout(t *testing.T) {
+	t.Parallel()
+	topo := viewHead + "type: topology\n"
+	tests := []struct {
+		name          string
+		fs            map[string]string
+		wantID, inMsg string
+	}{
+		{"the named view has no layout file", map[string]string{
+			"model.yaml": phasedModel, "views/map.yaml": topo, "views/v.yaml": topo + "layout: map\n"},
+			"v", `layout "map" has no layouts/map.yaml`},
+		{"layout on a non-topology view", map[string]string{
+			"model.yaml": phasedModel, "views/map.yaml": topo, "layouts/map.yaml": phasedLayout,
+			"views/v.yaml": viewHead + "type: sequence\nlayout: map\n"},
+			"v", "layout is for topology views"},
+		{"a chained layout", map[string]string{
+			"model.yaml": phasedModel, "views/map.yaml": topo, "layouts/map.yaml": phasedLayout,
+			"views/mid.yaml": topo + "layout: map\n", "views/v.yaml": topo + "layout: mid\n"},
+			"v", `layout "mid" shares a layout itself`},
+		{"layout and an own layout file", map[string]string{
+			"model.yaml": phasedModel, "views/map.yaml": topo, "layouts/map.yaml": phasedLayout,
+			"views/v.yaml": topo + "layout: map\n", "layouts/v.yaml": phasedLayout},
+			"v", "has both layout: map and its own layouts/v.yaml"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			findings := model.Check(files(t, tt.fs))
+
+			var hit bool
+			for _, f := range findings {
+				hit = hit || (f.ID == tt.wantID && strings.Contains(f.Msg, tt.inMsg))
+			}
+			assert.True(t, hit, "want %s: %q in %v", tt.wantID, tt.inMsg, findings)
+		})
+	}
 }
 
 func TestCheck_SharedLayout(t *testing.T) {
@@ -203,6 +258,17 @@ func TestAtPhase(t *testing.T) {
 		assert.Len(t, p2.Model.Elements, 4)
 	})
 
+	t.Run("a highlight with nothing alive at the phase is an error, not a silent undim", func(t *testing.T) {
+		t.Parallel()
+		s := system(t, phasedModel, viewHead+"type: topology\nhighlight: [new]\n", phasedLayout)
+		_, err := s.AtPhase("v", "S0")
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "highlights nothing at phase S0")
+		p, err := s.AtPhase("v", "S2")
+		require.NoError(t, err)
+		assert.Equal(t, []string{"new"}, p.Views["v"].Highlight)
+	})
+
 	t.Run("an unknown phase lists the phases", func(t *testing.T) {
 		t.Parallel()
 		_, err := plain.AtPhase("v", "S9")
@@ -211,50 +277,69 @@ func TestAtPhase(t *testing.T) {
 	})
 }
 
-// randomModel builds a valid phased model: a chain of zones and elements with random
-// bounds, and edges between elements that share at least one phase.
-func randomModel(r *rand.Rand) (string, string, int) {
-	n := 2 + r.Intn(4)
+// genItem is one generated element, connection or reference with the life the generator
+// gave it, the oracle the property test checks the projection against.
+type genItem struct {
+	id, kind     string
+	since, until int
+}
+
+// randomModel builds a valid phased model: one zone without bounds holding elements with
+// random bounds, a connection between neighbours that share a phase (life inherited from
+// the ends) and a reference beside it with its own bounds inside that overlap.
+func randomModel(r *rand.Rand) (model, layout string, n int, items []genItem) {
+	n = 2 + r.Intn(4)
 	phases := make([]string, n)
 	for i := range phases {
 		phases[i] = fmt.Sprintf("P%d", i)
 	}
-	type el struct {
-		id           string
-		since, until int
+	bounds := func(b *strings.Builder, s, u int) {
+		if s > 0 {
+			fmt.Fprintf(b, ", since: %s", phases[s])
+		}
+		if u < n {
+			fmt.Fprintf(b, ", until: %s", phases[u])
+		}
 	}
-	var els []el
-	var b strings.Builder
-	var lay strings.Builder
-	fmt.Fprintf(&b, "%sphases: [%s]\nelements:\n", modelHead, strings.Join(phases, ", "))
-	lay.WriteString(layoutHead + "canvas: {width: 4000, height: 400}\nelements:\n")
+	var b, lay strings.Builder
+	fmt.Fprintf(&b, "%sphases: [%s]\nelements:\n  - {id: zz, kind: region, title: Z}\n", modelHead, strings.Join(phases, ", "))
+	lay.WriteString(layoutHead + "canvas: {width: 4200, height: 600}\nelements:\n  zz: {x: 0, y: 0, w: 4100, h: 500}\n")
+	var els []genItem
 	k := 3 + r.Intn(6)
 	for i := 0; i < k; i++ {
 		s := r.Intn(n)
 		u := s + 1 + r.Intn(n-s)
-		e := el{fmt.Sprintf("e%d", i), s, u}
+		e := genItem{fmt.Sprintf("e%d", i), "element", s, u}
 		els = append(els, e)
-		fmt.Fprintf(&b, "  - {id: %s, kind: backend, title: E%d", e.id, i)
-		if s > 0 {
-			fmt.Fprintf(&b, ", since: %s", phases[s])
-		}
-		if u < n {
-			fmt.Fprintf(&b, ", until: %s", phases[u])
-		}
+		fmt.Fprintf(&b, "  - {id: %s, kind: backend, parent: zz, title: E%d", e.id, i)
+		bounds(&b, s, u)
 		b.WriteString("}\n")
 		fmt.Fprintf(&lay, "  %s: {x: %d, y: 100, w: 160, h: 80}\n", e.id, 40+i*300)
 	}
-	b.WriteString("connections:\n")
-	lay.WriteString("edges:\n")
+	items = append(items, els...)
+	var conns, refs, edges strings.Builder
 	for i := 0; i+1 < len(els); i++ {
 		a, c := els[i], els[i+1]
-		if max(a.since, c.since) < min(a.until, c.until) {
-			id := fmt.Sprintf("c%d", i)
-			fmt.Fprintf(&b, "  - {id: %s, from: %s, to: %s, kind: flow}\n", id, a.id, c.id)
-			fmt.Fprintf(&lay, "  %s: {from: %s.right, to: %s.left}\n", id, a.id, c.id)
+		s, u := max(a.since, c.since), min(a.until, c.until)
+		if s >= u {
+			continue
 		}
+		id := fmt.Sprintf("c%d", i)
+		fmt.Fprintf(&conns, "  - {id: %s, from: %s, to: %s, kind: flow}\n", id, a.id, c.id)
+		fmt.Fprintf(&edges, "  %s: {from: %s.right, to: %s.left}\n", id, a.id, c.id)
+		items = append(items, genItem{id, "connection", s, u})
+		rs := s + r.Intn(u-s)
+		ru := rs + 1 + r.Intn(u-rs)
+		rid := fmt.Sprintf("r%d", i)
+		fmt.Fprintf(&refs, "  - {id: %s, from: %s, to: %s, kind: reads", rid, a.id, c.id)
+		bounds(&refs, rs, ru)
+		refs.WriteString("}\n")
+		fmt.Fprintf(&edges, "  %s: {from: %s.bottom, to: %s.bottom, waypoints: [[%d, 300], [%d, 300]]}\n", rid, a.id, c.id, 120+i*300, 120+(i+1)*300)
+		items = append(items, genItem{rid, "reference", rs, ru})
 	}
-	return b.String(), lay.String(), n
+	b.WriteString("connections:\n" + conns.String() + "references:\n" + refs.String())
+	lay.WriteString("edges:\n" + edges.String())
+	return b.String(), lay.String(), n, items
 }
 
 func TestAtPhase_Property(t *testing.T) {
@@ -262,53 +347,60 @@ func TestAtPhase_Property(t *testing.T) {
 	cfg := &quick.Config{MaxCount: 200}
 	prop := func(seed int64) bool {
 		r := rand.New(rand.NewSource(seed))
-		m, l, n := randomModel(r)
-		for _, state := range []string{"", "state: diff\n"} {
+		m, l, n, items := randomModel(r)
+		for _, diff := range []bool{false, true} {
+			state := ""
+			if diff {
+				state = "state: diff\n"
+			}
 			s := system(t, m, viewHead+"type: topology\n"+state, l)
-			if len(model.Check(s)) > 0 {
-				t.Logf("seed %d: full model does not check: %v", seed, model.Check(s))
+			if f := model.Check(s); len(f) > 0 {
+				t.Logf("seed %d: full model does not check: %v", seed, f)
 				return false
 			}
-			prev := map[string]bool{}
 			for i := 0; i < n; i++ {
-				ph := fmt.Sprintf("P%d", i)
-				p, err := s.AtPhase("v", ph)
+				p, err := s.AtPhase("v", fmt.Sprintf("P%d", i))
 				if err != nil || len(model.Check(p)) > 0 {
-					t.Logf("seed %d phase %s: %v %v", seed, ph, err, model.Check(p))
+					t.Logf("seed %d phase %d: %v %v", seed, i, err, model.Check(p))
 					return false
 				}
-				at := map[string]bool{}
-				ids := map[string]bool{}
+				got := map[string]string{}
 				for _, e := range p.Model.Elements {
-					ids[e.ID] = true
-					if e.Status != "deprecated" {
-						at[e.ID] = true
-					}
-					// Property 2: added exactly when it lives now and not before.
-					if state != "" && i > 0 {
-						if (e.Status == "planned") != (at[e.ID] && !prev[e.ID]) {
-							return false
-						}
-						if (e.Status == "deprecated") != (!at[e.ID] && prev[e.ID]) {
-							return false
-						}
-					}
+					got[e.ID] = e.Status
 				}
-				// Property 1: every drawn edge has both ends drawn.
 				for _, c := range p.Model.Connections {
-					if !ids[c.From] || !ids[c.To] {
+					got[c.ID] = c.Status
+					// Property 1: every drawn edge has both ends drawn.
+					if _, ok := got[c.From]; !ok {
+						return false
+					}
+					if _, ok := got[c.To]; !ok {
 						return false
 					}
 				}
-				if state != "" && i > 0 {
-					for id := range prev {
-						if !at[id] && !ids[id] {
-							t.Logf("seed %d: %s ended at %s but is not drawn as removed", seed, id, ph)
-							return false
-						}
+				for _, rf := range p.Model.References {
+					got[rf.ID] = rf.Status
+				}
+				// Property 2, against the generator's lives: drawn exactly when the item
+				// lives at i (or, in a diff, ended at i); added exactly when it starts at
+				// i > 0, removed exactly when it ends at i.
+				for _, it := range items {
+					lives := it.since <= i && i < it.until
+					ended := diff && it.until == i
+					want, drawn := "", lives || ended
+					switch {
+					case diff && lives && it.since == i && i > 0:
+						want = "planned"
+					case ended:
+						want = "deprecated"
+					}
+					st, ok := got[it.id]
+					if ok != drawn || (ok && st != want) {
+						t.Logf("seed %d phase %d diff %v: %s %s life [%d,%d) drawn=%v status=%q, want drawn=%v status=%q",
+							seed, i, diff, it.kind, it.id, it.since, it.until, ok, st, drawn, want)
+						return false
 					}
 				}
-				prev = at
 			}
 		}
 		return true

@@ -42,7 +42,14 @@ fields, and reduces to ADR-0021 at each phase.
   old item and `since: S2` on the new one.
 - An edge without bounds lives while both ends live (as ADR-0021 inherits status). Bounds
   outside an end's life, or an element's outside its parent zone's, are check findings.
-- An item with phase bounds sets no `status`: its status is computed per phase.
+- In a phased model, no element, connection, reference or route sets `status` or
+  `target`: the projection computes them per phase. Offerings, memberships and grants keep
+  their ADR-0013 and ADR-0019 statuses.
+- A zone lives by its own bounds, or always: a zone whose children have all ended is still
+  drawn, empty, until it gets an `until` of its own. Emptying it silently would hide a
+  perimeter that still exists.
+- A `highlight` with nothing alive at the phase is an error, like an emptied `include`,
+  rather than a view drawn with nothing dimmed.
 - A view is drawn at a phase with its `phase` field or the `-phase` flag, which wins.
   Without a phase, a phased model draws every item, unmarked: the design canvas.
 - At a phase, absent items are dropped from the model and from the layout before the
