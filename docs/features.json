@@ -150,6 +150,17 @@
         {"id": "PRJ-07", "description": "noodle version, tagged releases for four platforms with checksums and a changelog, and a verified download fallback in bin/noodle", "verify": "go test ./cmd/noodle/ -run 'Version|Wrapper' passes and a snapshot build yields four archives and a checksums file", "passes": true, "covers": ["FR-012", "FR-013", "FR-014"]},
         {"id": "PRJ-08", "description": "Process skills issue-writer, release-notes and contrib-check, checked like every skill", "verify": "make spec-check exits 0 with the three skills present", "passes": true, "covers": ["FR-015"]}
       ]
+    },
+    {
+      "id": "ph",
+      "title": "Phases: one map, several stable states (5b)",
+      "spec": "specs/011-phases/spec.md",
+      "features": [
+        {"id": "PH-01", "description": "phases, since, until, view phase and layout are in the v1alpha1 contract and checked", "verify": "go test ./internal/model/ -run TestCheck_Phases passes with one subtest per rule", "passes": true, "covers": ["FR-001", "FR-002", "FR-003", "FR-006", "FR-008"]},
+        {"id": "PH-02", "description": "a model projects to any phase, plain or diff, with its layout pruned", "verify": "go test ./internal/model/ -run TestAtPhase passes, property test included", "passes": true, "covers": ["FR-004", "FR-005", "FR-007", "FR-009"]},
+        {"id": "PH-03", "description": "noodle render -phase draws a view at a phase, sharing another view's layout", "verify": "go test ./cmd/noodle/ -run TestRender_Phase passes", "passes": true, "covers": ["FR-004", "FR-006", "FR-008"]},
+        {"id": "PH-04", "description": "examples/phases renders at every phase in make examples; reference, schemas and CLI help document phases", "verify": "make examples exits 0 and renders the example at each phase", "passes": true, "covers": ["FR-010"]}
+      ]
     }
   ],
   "backlog": [

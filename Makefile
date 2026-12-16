@@ -58,6 +58,9 @@ examples: ## Lint every example, regression fixture and docs diagram, and rerun 
 	$(NOODLE) render examples/regression-78
 	$(NOODLE) render examples/tutorial
 	for v in proposal reference focus; do $(NOODLE) render examples/topology-diff --view $$v $(REGRESSION_ICONS); done
+	$(NOODLE) render examples/phases --view map
+	for p in S0 S1 S2; do $(NOODLE) render examples/phases --view map -phase $$p || exit 1; done
+	for p in S1 S2; do $(NOODLE) render examples/phases --view map-diff -phase $$p || exit 1; done
 	for d in platform-overview app-runtime-view repo-map; do $(NOODLE) render examples/platform-regression/$$d $(REGRESSION_ICONS); done
 	$(NOODLE) render docs/diagrams/contract-pipeline -icons docs/diagrams/icons
 	$(NOODLE) discover k8s examples/discovery-k8s/manifests -observed-at 2026-11-04T00:00:00Z | diff - examples/discovery-k8s/discovered/k8s-manifests.yaml

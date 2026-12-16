@@ -103,13 +103,14 @@ The format is in [the skill reference](skills/noodle-diagram/reference.md).
 | [`landscape`](examples/landscape) | a tech stack: bands, a side column, a pipeline, planned items with a target |
 | [`catalog`](examples/catalog) | a service catalogue built from the model's offerings |
 | [`topology-diff`](examples/topology-diff) | a proposal drawn as a diff: what it adds and removes over the dimmed platform, next to the reference view of the same model |
+| [`phases`](examples/phases) | one model in three stable states on one layout: each state drawn with `-phase`, and what each state changes as a diff |
 | [`messaging`](examples/messaging) | a message broker: queues drawn as pipes, bindings and a dead-letter link drawn as broker routes |
 | [`cnp-access`](examples/cnp-access) | an access matrix from memberships and grants: what a segregation plan changes, phase by phase |
 | [`platform-regression`](examples/platform-regression) | three large topologies from a real platform, kept as regression fixtures |
 
 ## Docs
 
-- [User guide](docs/guide/tutorial.md): a tutorial from a first system to a PNG, how-to pages, an explanation of model, view, layout and fragment, and the [CLI reference](docs/guide/cli.md)
+- [User guide](docs/guide/tutorial.md) and [how to draw a roadmap in phases](docs/guide/howto-phases.md): a tutorial from a first system to a PNG, how-to pages, an explanation of model, view, layout and fragment, and the [CLI reference](docs/guide/cli.md)
 - [Vision](docs/VISION.md): the problem, principles and capability levels L0 to L6
 - [Architecture](docs/ARCHITECTURE.md): modules, contracts, interfaces, storage and security
 - [Progress](docs/PROGRESS.md): where the work stands and where the next session starts

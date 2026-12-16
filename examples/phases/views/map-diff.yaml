@@ -1,0 +1,10 @@
+apiVersion: noodle/v1alpha1
+kind: View
+type: topology
+layout: map
+state: diff
+title: Commerce landscape · what each state changes
+subtitle: What does this state add and remove over the one before?
+meta:
+  - 'Example of phases with state diff (ADR-0031): -phase S2 shows S2 against S1.'
+  - 'source: examples/phases'

@@ -166,6 +166,7 @@ func (c *checker) checkModel() {
 		unique(g.ID)
 	}
 	c.checkAccess(file)
+	c.checkPhases(file)
 	for _, a := range c.s.Model.Annotations {
 		unique(a.ID)
 		for _, t := range a.Targets {
@@ -264,6 +265,7 @@ func (c *checker) checkView(v *View) {
 	c.checkLandscape(file, v)
 	c.checkMatrix(file, v)
 	c.checkAnnotations(file, v)
+	c.checkViewPhase(file, v)
 	if len(v.Participants) > 0 && v.Type != "sequence" {
 		c.errf(file, v.ID, "participants are for sequence views only")
 	}

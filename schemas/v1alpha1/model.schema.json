@@ -9,6 +9,7 @@
   "properties": {
     "apiVersion": {"const": "noodle/v1alpha1"},
     "kind": {"const": "Model"},
+    "phases": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true, "minItems": 1, "description": "Ordered stable states of a transformation (ADR-0031). Items live in them from since to until."},
     "elements": {"type": "array", "items": {"$ref": "#/$defs/element"}},
     "connections": {"type": "array", "items": {"$ref": "#/$defs/connection"}},
     "references": {"type": "array", "items": {"$ref": "#/$defs/reference"}},
@@ -96,7 +97,9 @@
         "status": {"enum": ["planned", "deprecated"], "description": "ADR-0008. Absent means live."},
         "target": {"type": "string", "minLength": 1, "description": "ADR-0014. When a planned element is expected, e.g. 'SP1'."},
         "multiplicity": {"type": "string", "minLength": 1, "description": "ADR-0008, e.g. 'one per team'."},
-        "matches": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9]*:\\S+$"}, "minItems": 1, "uniqueItems": true, "description": "ADR-0015. Discovered ids this element stands for, e.g. k8s:prod/deployment/api."}
+        "matches": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9]*:\\S+$"}, "minItems": 1, "uniqueItems": true, "description": "ADR-0015. Discovered ids this element stands for, e.g. k8s:prod/deployment/api."},
+        "since": {"$ref": "#/$defs/id", "description": "ADR-0031. First phase it lives in, included. Absent: the parent zone's, else the first phase."},
+        "until": {"$ref": "#/$defs/id", "description": "ADR-0031. Phase it is gone in, excluded. Absent: the parent zone's, else never."}
       }
     },
     "port": {
@@ -124,7 +127,9 @@
         "denied": {"type": "boolean", "description": "Intent: this connection must not happen (ADR-0010)."},
         "enforced_by": {"type": "array", "items": {"$ref": "#/$defs/id"}, "minItems": 1, "description": "Elements that enforce the refusal (NetworkPolicy, security group). Absent means intent only."},
         "status": {"enum": ["planned", "deprecated"], "description": "ADR-0021. Absent: inherited from the ends."},
-        "target": {"type": "string", "minLength": 1, "description": "ADR-0014. When a planned connection is expected."}
+        "target": {"type": "string", "minLength": 1, "description": "ADR-0014. When a planned connection is expected."},
+        "since": {"$ref": "#/$defs/id", "description": "ADR-0031. First phase it lives in, included. Absent: while both ends live."},
+        "until": {"$ref": "#/$defs/id", "description": "ADR-0031. Phase it is gone in, excluded. Absent: while both ends live."}
       },
       "dependentSchemas": {"enforced_by": {"required": ["denied"], "properties": {"denied": {"const": true}}}}
     },
@@ -138,7 +143,9 @@
         "to": {"$ref": "#/$defs/id"},
         "kind": {"type": "string", "description": "parentRef, targetRef, envFrom, …"},
         "status": {"enum": ["planned", "deprecated"], "description": "ADR-0021. Absent: inherited from the ends."},
-        "target": {"type": "string", "minLength": 1, "description": "ADR-0014. When a planned connection is expected."}
+        "target": {"type": "string", "minLength": 1, "description": "ADR-0014. When a planned connection is expected."},
+        "since": {"$ref": "#/$defs/id", "description": "ADR-0031. As on connections."},
+        "until": {"$ref": "#/$defs/id", "description": "ADR-0031. As on connections."}
       }
     },
     "route": {
@@ -152,7 +159,9 @@
         "kind": {"type": "string", "description": "binding, subscription, dead-letter, …"},
         "match": {"type": "string", "description": "What selects the messages: a binding key, a filter, a condition."},
         "status": {"enum": ["planned", "deprecated"], "description": "ADR-0021. Absent: inherited from the ends."},
-        "target": {"type": "string", "minLength": 1, "description": "ADR-0014. When a planned route is expected."}
+        "target": {"type": "string", "minLength": 1, "description": "ADR-0014. When a planned route is expected."},
+        "since": {"$ref": "#/$defs/id", "description": "ADR-0031. As on connections."},
+        "until": {"$ref": "#/$defs/id", "description": "ADR-0031. As on connections."}
       }
     },
     "annotation": {
