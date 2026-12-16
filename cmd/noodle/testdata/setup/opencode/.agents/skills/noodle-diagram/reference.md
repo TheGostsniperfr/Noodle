@@ -47,6 +47,15 @@ Components and zones are both elements. A zone has kind `region` or `group`.
 | `target` | `planned` only: when it is expected, e.g. `SP2`, `Q1 2027`; drawn as a pill |
 | `multiplicity` | the box stands for many alike, e.g. `one per application`: drawn as a stack, the text in the legend |
 | `tags` | free labels, e.g. `risk:G4` |
+| `since`, `until` | phased models only (ADR-0031): the first phase it lives in (included) and the phase it is gone in (excluded); absent, the parent zone's, else always. Connections, references and routes take them too; absent, an edge lives while both ends do |
+
+### Phases: one map, several stable states (ADR-0031)
+
+`phases: [S0, S1, S2]` at the top of the model orders the stable states of a
+transformation. An item lives from `since` to `until`: a replacement reads `until: S2` on
+the old one and `since: S2` on the new one. A phased model sets no `status` or `target`:
+they are computed per phase. The check reports a bound that is not a phase, an `until`
+not after its `since`, a child outside its zone's life, and an edge outside its ends'.
 
 ### Connection: traffic
 
@@ -130,11 +139,18 @@ scope, version and source, one line each).
 | `notes` | `[{id, text}]`: a response that changes the path, next to who sends it |
 | `cards` | `[{id, title, color, legend, lines}]`: `legend: true` generates the legend |
 | `state` | `diff` draws a proposal (ADR-0021): `planned` as added (change-coloured frame, `+ target` pill, `+` label), `deprecated` as removed (red dotted frame, struck, `−`), the rest dimmed. Absent: ADR-0008 hatch and dots |
-
+| `phase` | draw the view at one phase of a phased model; `noodle render -phase P` overrides it. Only what lives at P is drawn, at its layout position. With `state: diff`, what starts at P is added and what ends at P removed (ADR-0031) |
+| `layout` | the id of another topology view whose layout file this view uses, so a plain and a diff view share one background (ADR-0031) |
 | `highlight` | element ids or `zone/**` (ADR-0022): they and every edge touching them stay in full, the rest is dimmed. With `state: diff`, added and removed keep their frames wherever they are |
 
-A proposal is a copy of the reference view with `state: diff`, over the same model and a
-copy of its layout. When the plan ships, drop the statuses: both views show the new platform.
+A proposal is a copy of the reference view with `state: diff`, over the same model and,
+with `layout: <reference view>`, the same layout. When the plan ships, drop the statuses:
+both views show the new platform.
+
+A roadmap of several steps is a phased model: one layout holding every box of every
+phase (render without `-phase` to design it), then
+`for p in S0 S1 S2; do noodle render sys -view map -phase $p -o map-$p.drawio; done`.
+Each phase is linted as drawn. See `examples/phases`.
 
 ### Sequence (ADR-0004, ADR-0011)
 

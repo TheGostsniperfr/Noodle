@@ -26,6 +26,17 @@ decisions go in ADRs, acceptance in `features.json`.
 
 ## Log
 
+### 2026-12-16 · Spec 011, phases (5b, pulled forward on Brian's request)
+
+- Spec 011, ADR-0031 (proposed), plan, tasks, contract, features PH-01 to PH-04.
+- T01–T03: `phases`, `since`, `until`, view `phase` and `layout`, check rules, the
+  projection `System.AtPhase` (plain and diff, layout pruned), `render -phase`. Property
+  test over 200 random phased models.
+- T04: `examples/phases` in `make examples` at every phase, reference, how-to, CLI doc.
+- Asked by the UBSI integration project (3-Istor/ubsi-integration). Evaluation of PH-01
+  to PH-04 by an independent agent, then the PR; ADR-0031 waits for Brian's acceptance.
+- `TestWrapper` fails in a sandbox without `rm` on the test's PATH: environment, not code.
+
 ### 2026-11-05 · Spec 008 convergence
 
 - LNT-01, 02, 03, 04, 06, 08 pass. T14: #90 reproduced from agent-playbook's real view on
