@@ -1,0 +1,18 @@
+apiVersion: noodle/v1alpha1
+kind: Model
+# A commerce landscape moving off a legacy ERP in three stable states (ADR-0031):
+# S0 the web shop writes into the legacy ERP; S1 an order service and an event bus
+# decouple them; S2 a subscription ERP replaces the legacy one behind the bus.
+phases: [S0, S1, S2]
+elements:
+  - {id: web, kind: frontend, icon: react, title: Web shop, tech: '[SPA]', desc: Catalogue and checkout}
+  - {id: legacy, kind: backend, icon: rack, title: Legacy ERP, tech: '[on-premises]', desc: 'Orders, invoices', until: S2}
+  - {id: orders, kind: backend, icon: k8s-deploy, title: Order service, tech: '[Quarkus]', desc: Routes each order, since: S1, ports: [{name: http, protocol: TCP, port: 8080}]}
+  - {id: bus, kind: bus, shape: pipe, title: Event bus, tech: '[Kafka]', desc: order.placed, since: S1, ports: [{name: kafka, protocol: TCP, port: 9092}]}
+  - {id: erp, kind: backend, icon: globe, title: Subscription ERP, tech: '[SaaS]', desc: 'Subscriptions, billing', since: S2}
+connections:
+  - {id: c-web-legacy, from: web, to: legacy, protocol: SOAP, verb: create order, kind: flow, until: S1}
+  - {id: c-web-orders, from: web, to: orders, port: http, protocol: HTTPS, verb: POST /orders, kind: flow}
+  - {id: c-orders-bus, from: orders, to: bus, port: kafka, protocol: Kafka, verb: publish, kind: async}
+  - {id: c-legacy-bus, from: legacy, to: bus, port: kafka, protocol: Kafka, verb: consume, kind: async}
+  - {id: c-erp-bus, from: erp, to: bus, port: kafka, protocol: Kafka, verb: consume, kind: async}

@@ -15,6 +15,7 @@ import (
 type renderFlags struct {
 	set                     *flag.FlagSet
 	view, out, icons, theme *string
+	phase                   *string
 	slide                   *bool
 }
 
@@ -27,6 +28,7 @@ func newRenderFlags() renderFlags {
 		icons: fs.String("icons", "", "comma-separated directories of extra <name>.svg icons"),
 		theme: fs.String("theme", "dark", "dark or light"),
 		slide: fs.Bool("slide", false, "drawing only, cropped to its content: no header, cards or notes"),
+		phase: fs.String("phase", "", "draw a topology view at this phase of the model, over the view's own phase (ADR-0031)"),
 	}
 }
 
@@ -48,7 +50,7 @@ func renderCommand(args []string) error {
 		args = fs.Args()[1:]
 	}
 	if len(dirs) != 1 {
-		return fmt.Errorf("usage: noodle render DIR [-view ID] [-o out.drawio] [-theme dark|light] [-icons DIR[,DIR]]")
+		return fmt.Errorf("usage: noodle render DIR [-view ID] [-phase P] [-o out.drawio] [-theme dark|light] [-icons DIR[,DIR]]")
 	}
 	set, err := newIconSet(splitList(*icons))
 	if err != nil {
@@ -74,6 +76,11 @@ func renderCommand(args []string) error {
 	if !ok {
 		return fmt.Errorf("resolve: no view %q in %s", id, dirs[0])
 	}
+	if *opts.phase != "" || v.Phase != "" {
+		if s, err = atPhase(s, id, *opts.phase); err != nil {
+			return err
+		}
+	}
 	if v.Type == "sequence" {
 		return renderSequenceView(s, id, *out, th, set)
 	}
@@ -82,6 +89,22 @@ func renderCommand(args []string) error {
 		return err
 	}
 	return lintAndRender(spec, *out, th, set, *slide)
+}
+
+// atPhase projects the system to the phase a view is drawn at, and checks the
+// projection, so a finding names what the phase lacks (ADR-0031).
+func atPhase(s *model.System, id, phase string) (*model.System, error) {
+	p, err := s.AtPhase(id, phase)
+	if err != nil {
+		return nil, err
+	}
+	if findings := model.Check(p); len(findings) > 0 {
+		for _, f := range findings {
+			fmt.Fprintf(os.Stderr, "check: %s\n", f)
+		}
+		return nil, fmt.Errorf("%d check finding(s) in the projection of %s", len(findings), id)
+	}
+	return p, nil
 }
 
 // renderSequenceView lints the participant boxes only: rows and columns are computed,

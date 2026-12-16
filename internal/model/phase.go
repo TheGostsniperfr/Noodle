@@ -294,6 +294,11 @@ func (s *System) AtPhase(viewID, p string) (*System, error) {
 	}
 	nv := *v
 	nv.Phase, nv.Layout = "", ""
+	if nv.Subtitle == "" {
+		nv.Subtitle = "Phase " + p
+	} else {
+		nv.Subtitle += " · phase " + p
+	}
 	nv.Include = filterPatterns(v.Include, kept)
 	if len(v.Include) > 0 && len(nv.Include) == 0 {
 		return nil, fmt.Errorf("AtPhase: view %s draws nothing at phase %s: none of its include lives there", viewID, p)

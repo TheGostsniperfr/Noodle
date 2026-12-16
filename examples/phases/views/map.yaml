@@ -1,0 +1,8 @@
+apiVersion: noodle/v1alpha1
+kind: View
+type: topology
+title: Commerce landscape · leaving the legacy ERP
+subtitle: Which systems exist in each stable state?
+meta:
+  - 'Example of phases (ADR-0031): one model, one layout, drawn at S0, S1 and S2 with -phase.'
+  - 'source: examples/phases'

@@ -1,0 +1,15 @@
+apiVersion: noodle/v1alpha1
+kind: Layout
+canvas: {width: 980, height: 820}
+elements:
+  web: {x: 60, y: 200, w: 300, h: 100}
+  orders: {x: 600, y: 200, w: 300, h: 100}
+  legacy: {x: 60, y: 480, w: 300, h: 100}
+  bus: {x: 600, y: 480, w: 300, h: 100}
+  erp: {x: 60, y: 660, w: 300, h: 100}
+edges:
+  c-web-legacy: {from: web.bottom, to: legacy.top}
+  c-web-orders: {from: web.right, to: orders.left}
+  c-orders-bus: {from: orders.bottom, to: bus.top}
+  c-legacy-bus: {from: legacy.right@30px, to: bus.left@30px}
+  c-erp-bus: {from: erp.right, to: bus.left@70px, waypoints: [[440, 710], [440, 550]]}
